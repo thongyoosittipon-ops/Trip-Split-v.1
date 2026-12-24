@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TripSplit — ระบบหารค่าใช้จ่ายทริป (v36)</title>
+  <style>
+    :root {
+      --bg: #ecfeff;
+      --bg-grad:
+        radial-gradient(circle at 8% 10%, rgba(20, 184, 166, 0.32), transparent 34%),
+        radial-gradient(circle at 92% 12%, rgba(56, 189, 248, 0.32), transparent 36%),
+        radial-gradient(circle at 82% 88%, rgba(244, 114, 182, 0.22), transparent 34%),
+        radial-gradient(circle at 18% 82%, rgba(251, 191, 36, 0.20), transparent 32%),
+        linear-gradient(135deg, #f0fdfa 0%, #eff6ff 50%, #fdf2f8 100%);
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-solid: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: rgba(14, 165, 233, 0.22);
+      --primary: #00b4a6;
+      --primary-2: #0091ea;
+      --primary-hover: #009688;
+      --primary-grad: linear-gradient(135deg, #00c9a7 0%, #00a8ff 52%, #6366f1 100%);
+      --danger: #f43f5e;
+      --danger-bg: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+      --ok: #059669;
+      --ok-bg: linear-gradient(135deg, #d1fae5 0%, #ccfbf1 55%, #e0f2fe 100%);
+      --shadow: 0 24px 48px -18px rgba(2, 132, 199, 0.26), 0 6px 16px -4px rgba(15, 23, 42, 0.08);
+      --shadow-sm: 0 10px 24px -12px rgba(2, 132, 199, 0.20);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Plus Jakarta Sans", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Onboarding / Setup Screen */
+    .setup-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .setup-card {
+      width: min(470px, 100%);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      border-radius: 28px;
+      padding: 32px 28px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .setup-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 6px;
+      background: linear-gradient(90deg, #00c9a7, #00a8ff, #6366f1, #ec4899);
+    }
+    .setup-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #ffffff;
+      background: linear-gradient(135deg, #00c9a7, #00a8ff);
+      padding: 5px 13px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 14px -6px rgba(0, 168, 255, 0.55);
+    }
+    .setup-card h2 { margin: 0 0 6px; font-size: 1.5rem; letter-spacing: -0.02em; }
+    .setup-card p { margin: 0 0 20px; color: var(--muted); font-size: 0.92rem; }
+    .setup-note { font-size: 0.79rem; color: var(--muted); margin-top: 12px; text-align: center; }
+
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 18px 104px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding: 18px 22px;
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      border-radius: 24px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+    .topbar::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: linear-gradient(90deg, #00c9a7, #00a8ff, #6366f1, #ec4899);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      letter-spacing: -0.03em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--primary-grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .ver-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #6366f1, #ec4899);
+      color: #ffffff;
+      -webkit-text-fill-color: #ffffff;
+      padding: 3px 10px;
+      border-radius: 999px;
+      box-shadow: 0 4px 10px -4px rgba(236, 72, 153, 0.6);
+    }
+    .brand p { margin: 3px 0 0; font-size: 0.87rem; color: var(--muted); }
+    .topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      padding: 9px 16px;
+      font-size: 0.87rem;
+      font-weight: 700;
+      background: var(--primary-grad);
+      color: #fff;
+      box-shadow: 0 10px 20px -8px rgba(0, 168, 255, 0.55);
+      transition: transform 0.14s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    button:hover { filter: brightness(1.06); transform: translateY(-2px); box-shadow: 0 14px 24px -10px rgba(99, 102, 241, 0.6); }
+    button:active { transform: scale(0.97); }
+    button.secondary {
+      background: #ffffff;
+      color: #0f172a;
+      border-color: rgba(99, 102, 241, 0.22);
+      box-shadow: 0 4px 10px -4px rgba(15, 23, 42, 0.08);
+    }
+    button.secondary:hover {
+      background: linear-gradient(135deg, #f0fdfa, #eff6ff);
+      border-color: rgba(0, 168, 255, 0.45);
+      box-shadow: 0 6px 14px -6px rgba(0, 168, 255, 0.28);
+    }
+    button.danger {
+      background: var(--danger-bg);
+      color: #e11d48;
+      border-color: #fda4af;
+      box-shadow: 0 4px 10px -6px rgba(244, 63, 94, 0.35);
+      padding: 8px 13px;
+      font-size: 0.84rem;
+    }
+    button.danger:hover { filter: brightness(0.98); transform: translateY(-1px); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .kpi {
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      color: #ffffff;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 14px 28px -14px rgba(15, 23, 42, 0.28);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .kpi:hover { transform: translateY(-3px); }
+    .kpi:nth-child(1) { background: linear-gradient(135deg, #00b894 0%, #00cec9 100%); box-shadow: 0 14px 26px -12px rgba(0, 184, 148, 0.58); }
+    .kpi:nth-child(2) { background: linear-gradient(135deg, #0984e3 0%, #38bdf8 100%); box-shadow: 0 14px 26px -12px rgba(9, 132, 227, 0.58); }
+    .kpi:nth-child(3) { background: linear-gradient(135deg, #6366f1 0%, #ec4899 100%); box-shadow: 0 14px 26px -12px rgba(99, 102, 241, 0.55); }
+    .kpi::after {
+      content: "";
+      position: absolute;
+      right: -20px;
+      top: -20px;
+      width: 96px;
+      height: 96px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .kpi-label { font-size: 0.84rem; color: rgba(255, 255, 255, 0.92); font-weight: 700; }
+    .kpi-val {
+      font-size: 1.65rem;
+      font-weight: 900;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .card-title { margin: 0; font-size: 1.08rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+
+    .help-btn {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: linear-gradient(135deg, #e0e7ff, #fae8ff);
+      color: #6366f1;
+      border: 1px solid #c7d2fe;
+      box-shadow: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .help-btn:hover { background: #c7d2fe; color: #4338ca; }
+
+    /* Grouped Settlement Cards */
+    .settlement-group {
+      border: 1.5px solid #6ee7b7;
+      background: var(--ok-bg);
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 18px -12px rgba(5, 150, 105, 0.35);
+    }
+    .settlement-group:last-child { margin-bottom: 0; }
+    .settlement-group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1.5px dashed rgba(5, 150, 105, 0.32);
+    }
+    .settlement-group-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      color: #065f46;
+      font-size: 0.98rem;
+    }
+    .settlement-group-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #00c9a7, #00a8ff);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px -4px rgba(0, 168, 255, 0.55);
+    }
+    .settlement-group-badge svg { width: 14px; height: 14px; }
+    .settlement-group-total {
+      font-size: 0.82rem;
+      font-weight: 850;
+      color: #ffffff;
+      background: linear-gradient(135deg, #10b981, #0d9488);
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 4px 10px -4px rgba(16, 185, 129, 0.55);
+    }
+    .settlement-items { display: flex; flex-direction: column; gap: 7px; }
+    .settlement-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(110, 231, 183, 0.75);
+      font-size: 0.9rem;
+    }
+    .settlement-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .settlement-main { font-weight: 700; color: #0f172a; }
+    .settlement-pp {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.76rem;
+      color: #475569;
+    }
+    .pp-copy-btn {
+      padding: 2px 8px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #e0f2fe, #dbeafe);
+      color: #0284c7;
+      border: 1px solid #7dd3fc;
+      box-shadow: none;
+    }
+    .pp-copy-btn:hover { background: #bae6fd; transform: none; }
+    .settlement-amt { font-weight: 900; color: #059669; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .person-row {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: #ffffff;
+      border-radius: 15px;
+      padding: 12px 14px;
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      transition: transform 0.14s ease, border-color 0.15s ease;
+    }
+    .person-row:hover { transform: translateY(-1px); border-color: rgba(0, 168, 255, 0.45); }
+    .person-name { font-weight: 750; font-size: 0.95rem; }
+    .person-sub { font-size: 0.8rem; color: var(--muted); }
+    .status-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .pill-pos { background: linear-gradient(135deg, #d1fae5, #a7f3d0); color: #065f46; }
+    .pill-neg { background: linear-gradient(135deg, #ffe4e6, #fecdd3); color: #be123c; }
+    .pill-zero { background: #f1f5f9; color: #475569; }
+
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    input, select {
+      font-family: inherit;
+      padding: 10px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 13px;
+      font-size: 0.9rem;
+      background: #ffffff;
+      color: var(--text);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #00a8ff;
+      box-shadow: 0 0 0 4px rgba(0, 168, 255, 0.18);
+    }
+    .filter-bar input, .filter-bar select { flex: 1 1 140px; }
+
+    .bill-card {
+      border: 1.5px solid rgba(14, 165, 233, 0.22);
+      border-left: 5px solid #00a8ff;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 14px 15px;
+      margin-bottom: 11px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .bill-card:nth-child(even) { border-left-color: #6366f1; }
+    .bill-card:nth-child(3n) { border-left-color: #00c9a7; }
+    .bill-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); border-color: rgba(99, 102, 241, 0.4); }
+    .bill-top { display: flex; justify-content: space-between; gap: 10px; }
+    .bill-title { font-weight: 800; font-size: 0.99rem; color: #0f172a; }
+    .bill-meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .bill-amt { font-weight: 900; font-variant-numeric: tabular-nums; text-align: right; color: #0284c7; }
+    .per-head {
+      display: inline-block;
+      margin-top: 7px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ccfbf1, #e0f2fe);
+      color: #0f766e;
+      border: 1px solid #5eead4;
+    }
+    details { margin-top: 8px; font-size: 0.84rem; color: #334155; }
+    details summary { cursor: pointer; color: #6366f1; font-weight: 600; }
+
+    /* FAB + */
+    .fab {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      width: 62px;
+      height: 62px;
+      border-radius: 999px;
+      font-size: 1.9rem;
+      line-height: 1;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #00c9a7 0%, #00a8ff 50%, #ec4899 100%);
+      box-shadow: 0 18px 32px -8px rgba(0, 168, 255, 0.65);
+      z-index: 40;
+    }
+
+    /* Modals & Drawers */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      width: min(700px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface-solid);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    /* Custom Web Confirm Modal (replaces native browser/device alert/confirm) */
+    .confirm-modal {
+      width: min(440px, 100%);
+      border: 1.5px solid rgba(14, 165, 233, 0.25);
+      border-radius: 24px;
+      padding: 24px;
+      background: #ffffff;
+      box-shadow: 0 28px 60px -18px rgba(15, 23, 42, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+    .confirm-modal::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 5px;
+      background: var(--primary-grad);
+    }
+    .confirm-modal.is-danger::before {
+      background: linear-gradient(90deg, #f43f5e, #fb7185, #f59e0b);
+    }
+    .confirm-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin-bottom: 10px;
+    }
+    .confirm-modal.is-danger .confirm-badge {
+      background: #ffe4e6;
+      color: #be123c;
+    }
+    .confirm-title {
+      margin: 0 0 8px;
+      font-size: 1.2rem;
+      font-weight: 850;
+      color: #0f172a;
+    }
+    .confirm-desc {
+      margin: 0 0 14px;
+      font-size: 0.92rem;
+      color: #475569;
+      line-height: 1.6;
+    }
+    .confirm-callout {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      margin-bottom: 18px;
+    }
+    .confirm-modal.is-danger .confirm-callout {
+      background: #fff1f2;
+      border-color: #fda4af;
+      color: #9f1239;
+    }
+    .confirm-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { margin: 0; font-size: 1.15rem; }
+
+    .drawer-backdrop { justify-content: flex-end; padding: 0; }
+    .drawer {
+      width: min(420px, 100vw);
+      height: 100%;
+      background: var(--surface-solid);
+      padding: 22px;
+      overflow-y: auto;
+      box-shadow: var(--shadow);
+    }
+
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 0.85rem; font-weight: 650; margin-bottom: 5px; }
+    .field input, .field select { width: 100%; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) { .row-2 { grid-template-columns: 1fr; } }
+
+    .checks {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+      gap: 9px;
+      padding: 10px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+      border: 1px solid var(--border);
+    }
+    .check-chip {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 11px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      font-size: 0.88rem;
+      font-weight: 650;
+      cursor: pointer;
+      background: #ffffff;
+      color: var(--text);
+      user-select: none;
+      transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    .check-chip:hover {
+      border-color: rgba(13, 148, 136, 0.55);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px -10px rgba(15, 23, 42, 0.35);
+    }
+    .check-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+    .check-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .check-avatar svg { width: 16px; height: 16px; display: block; }
+    .check-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .check-mark {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: transparent;
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+    .check-chip.is-checked,
+    .check-chip:has(input:checked) {
+      border-color: transparent;
+      background: linear-gradient(135deg, rgba(0, 201, 167, 0.16) 0%, rgba(0, 168, 255, 0.18) 100%);
+      color: #0f172a;
+      box-shadow: inset 0 0 0 1.5px rgba(0, 168, 255, 0.65);
+    }
+    .check-chip.is-checked .check-avatar,
+    .check-chip:has(input:checked) .check-avatar { background: var(--primary-grad); color: #ffffff; }
+    .check-chip.is-checked .check-mark,
+    .check-chip:has(input:checked) .check-mark { border-color: transparent; background: #00b4a6; color: #ffffff; }
+
+    .member-form-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .member-actions { display: flex; gap: 6px; align-items: center; }
+
+    .msg { font-size: 0.84rem; color: var(--danger); min-height: 18px; margin-top: 6px; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 90;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .export-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .statement-preview {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: var(--surface-2);
+      font-size: 0.86rem;
+    }
+
+    /* Dedicated Print / PDF Invoice Sheet (#printStatementSheet) */
+    #printStatementSheet { display: none; }
+
+    .inv-page {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #94a3b8;
+      font-family: "Noto Sans Thai", system-ui, sans-serif;
+    }
+    .inv-top-banner {
+      background: linear-gradient(90deg, #00b894, #0984e3, #6366f1);
+      color: #ffffff;
+      padding: 8px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .inv-header {
+      padding: 20px 24px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      border-bottom: 2px solid #0f172a;
+    }
+    .inv-org-box { display: flex; gap: 12px; align-items: flex-start; }
+    .inv-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #00c9a7, #00a8ff);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .inv-org-name { font-size: 1.05rem; font-weight: 800; color: #0f172a; }
+    .inv-org-sub { font-size: 0.78rem; color: #475569; margin-top: 2px; }
+    .inv-title-block { text-align: right; }
+    .inv-title-th { font-size: 1.45rem; font-weight: 800; color: #0284c7; line-height: 1.15; }
+    .inv-title-en { font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.14em; }
+
+    .inv-meta {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      padding: 14px 24px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.82rem;
+    }
+    .inv-meta-row { display: flex; gap: 6px; margin-bottom: 4px; }
+    .inv-meta-lbl { min-width: 96px; color: #64748b; font-weight: 600; }
+
+    .inv-body { padding: 16px 24px; }
+    .inv-section-title { font-size: 0.84rem; font-weight: 700; color: #0284c7; margin: 12px 0 6px; text-transform: uppercase; }
+    .inv-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-bottom: 12px; }
+    .inv-table th { background: #ecfeff; color: #0f766e; border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; font-weight: 700; }
+    .inv-table td { border: 1px solid #e2e8f0; padding: 6px 8px; vertical-align: top; }
+    .inv-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .inv-per-head {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #0f766e;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 999px;
+      padding: 1px 7px;
+    }
+
+    .inv-transfer-groups { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .inv-transfer-group { border: 1px solid #a7f3d0; border-radius: 6px; overflow: hidden; background: #f8fafc; break-inside: avoid; }
+    .inv-transfer-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: #ecfdf5; color: #065f46; font-size: 0.8rem; font-weight: 700; border-bottom: 1px solid #cbd5e1; }
+    .inv-transfer-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 12px; font-size: 0.79rem; background: #ffffff; border-bottom: 1px solid #e2e8f0; }
+    .inv-transfer-row:last-child { border-bottom: none; }
+    .inv-transfer-amt { font-weight: 700; font-variant-numeric: tabular-nums; color: #059669; }
+    .inv-transfer-pp { display: block; font-size: 0.72rem; color: #475569; }
+
+    .inv-bottom-grid { display: grid; grid-template-columns: 1fr; margin-top: 10px; font-size: 0.82rem; }
+    .inv-totals { border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; }
+    .inv-total-row { display: flex; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid #e2e8f0; }
+    .inv-total-row:last-child { border-bottom: none; }
+    .inv-total-row.grand { background: linear-gradient(90deg, #00b894, #0984e3); color: #ffffff; font-weight: 800; }
+
+    .inv-sign-row { display: flex; justify-content: flex-end; padding: 22px 24px 12px; }
+    .inv-sign-box { position: relative; width: 270px; text-align: center; font-size: 0.8rem; padding-top: 34px; }
+    .inv-sign-line { border-bottom: 1px solid #334155; height: 36px; margin-bottom: 6px; }
+    .stamp-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.82rem;
+    }
+    .stamp-controls label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text); }
+    .stamp-controls input[type="range"] { width: 96px; padding: 0; }
+    .inv-stamp-svg {
+      position: absolute;
+      left: 50%;
+      top: 2px;
+      width: 174px;
+      height: 174px;
+      transform: translate(calc(-50% + var(--stamp-x, 0px)), var(--stamp-y, 0px)) rotate(var(--stamp-rot, -12deg)) scale(var(--stamp-scale, 1));
+      opacity: var(--stamp-opacity, 0.72);
+      filter: contrast(1.18) saturate(1.15);
+      pointer-events: none;
+    }
+    .statement-preview .inv-stamp-svg { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; }
+    .statement-preview .inv-stamp-svg.dragging { cursor: grabbing; }
+    @media print { .stamp-controls { display: none !important; } }
+    .inv-footer {
+      background: linear-gradient(90deg, #00b894, #0984e3, #6366f1);
+      color: #ffffff;
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+    }
+
+    @page { size: A4 portrait; margin: 0; }
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body > :not(#printStatementSheet) { display: none !important; }
+      #printStatementSheet { display: block !important; }
+      .inv-page { border: none; max-width: none; padding: 10mm; }
+    }
+  </style>
+</head>
+<body>
+  <section class="setup-screen" id="setupScreen" aria-label="สร้างทริปใหม่">
+    <div class="setup-card">
+      <div class="setup-badge">TripSplit · ระบบหารค่าใช้จ่าย</div>
+      <h2>ตั้งค่าทริปและผู้จัดการทริป</h2>
+      <p>ระบบหารค่าใช้จ่ายทริป คำนวณส่วนแบ่ง ปัดเศษไม่ตกหล่น สรุปยอดโอน และออกใบแจ้งหนี้อัตโนมัติ กรอกชื่อทริป ชื่อผู้จัดการทริป และพร้อมเพย์ (ไม่บังคับ) เพื่อเริ่มต้น</p>
+      <form id="setupForm">
+        <div class="field">
+          <label for="setupTripName">ชื่อทริป</label>
+          <input type="text" id="setupTripName" placeholder="เช่น ทริปเขาใหญ่ 3 วัน 2 คืน" required />
+        </div>
+        <div class="field">
+          <label for="setupOrganizer">ชื่อผู้จัดการทริป</label>
+          <input type="text" id="setupOrganizer" placeholder="เช่น ภูมิ" required />
+        </div>
+        <div class="field">
+          <label for="setupPromptPay">หมายเลขพร้อมเพย์ผู้จัดการทริป (ไม่บังคับ)</label>
+          <input type="text" id="setupPromptPay" inputmode="numeric" placeholder="เช่น 0812345678 หรือเลขบัตรประชาชน" />
+        </div>
+        <button type="submit" style="width:100%; padding:11px 14px; font-size:0.95rem;">เริ่มใช้งานทริป</button>
+        <div id="setupMsg" class="msg"></div>
+        <div class="setup-note">สามารถกลับมาแก้ไขชื่อทริปหรือเลขพร้อมเพย์ได้ทีหลังผ่านปุ่ม "แก้ไขทริป" หรือ "สมาชิก"</div>
+      </form>
+    </div>
+  </section>
+
+  <div class="app-shell" id="appShell" style="display:none;">
+    <header class="topbar">
+      <div class="brand">
+        <h1>TripSplit <span class="ver-pill">v36</span></h1>
+        <p id="tripSubtitle">ระบบหารค่าใช้จ่ายทริป · คำนวณปัดเศษสตางค์ไม่ตกหล่น</p>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="secondary" id="editTripBtn">แก้ไขทริป</button>
+        <button type="button" class="secondary" id="openMembersBtn">สมาชิก (<span id="memberCount">0</span>)</button>
+        <button type="button" class="secondary" id="openExportBtn">เอกสารแจ้งภาระหนี้</button>
+        <button type="button" class="secondary" id="resetSampleBtn">ทดลองตัวอย่าง</button>
+        <button type="button" class="danger" id="endTripBtn">จบทริป</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">ยอดใช้จ่ายรวม</div>
+        <div class="kpi-val" id="kpiTotal">0.00 ฿</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">จำนวนบิล</div>
+        <div class="kpi-val" id="kpiBills">0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">จำนวนรายการโอน</div>
+        <div class="kpi-val" id="kpiTransfers">0</div>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <div>
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">สรุปการโอนเงิน</h2>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="help-btn" data-help="debt" aria-label="วิธีการคำนวณหนี้">?</button>
+              <button type="button" class="secondary" id="copySettlementBtn" style="padding:5px 10px; font-size:0.78rem;">คัดลอก</button>
+            </div>
+          </div>
+          <div id="settlementList"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">สรุปรายบุคคล</h2>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="secondary" id="copyPersonBtn" style="padding:5px 10px; font-size:0.78rem;">คัดลอก</button>
+            </div>
+          </div>
+          <div id="personList"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">รายการบิล</h2>
+        </div>
+        <div class="filter-bar">
+          <input type="date" id="filterDate" aria-label="กรองตามวันที่" />
+          <select id="sortOrder" aria-label="เรียงลำดับบิล">
+            <option value="newest">ใหม่ → เก่า</option>
+            <option value="oldest">เก่า → ใหม่</option>
+          </select>
+          <button type="button" class="secondary" id="clearFilterBtn" style="padding:8px 10px; font-size:0.8rem;">ล้างตัวกรอง</button>
+        </div>
+        <div id="billList"></div>
+      </section>
+    </div>
+  </div>
+
+  <button type="button" class="fab" id="openAddBillBtn" aria-label="เพิ่มบิลใหม่">+</button>
+
+  <div class="backdrop" id="addBillBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-label="เพิ่มบิลใหม่">
+      <div class="modal-head">
+        <h2>เพิ่มบิลใหม่</h2>
+        <button type="button" class="secondary" data-close="addBillBackdrop">ปิด</button>
+      </div>
+      <form id="billForm">
+        <div class="field">
+          <label for="billTitle">รายการค่าใช้จ่าย</label>
+          <input type="text" id="billTitle" placeholder="เช่น ค่าที่พัก, มื้อเย็นทะเลเผา" required />
+        </div>
+        <div class="row-2 field">
+          <div>
+            <label for="billAmount">ยอดบิล (บาท)</label>
+            <input type="number" id="billAmount" min="0.01" step="0.01" placeholder="0.00" required />
+          </div>
+          <div>
+            <label for="billDate">วันที่สร้างบิล</label>
+            <input type="date" id="billDate" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="payerSelect">คนที่จ่ายก่อน</label>
+          <select id="payerSelect"></select>
+        </div>
+        <div class="field">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label style="margin:0;">ผู้ร่วมหารบิลนี้</label>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="secondary" id="selectAllParticipantsBtn" style="padding:4px 8px; font-size:0.76rem;">เลือกทั้งหมด</button>
+              <button type="button" class="secondary" id="clearParticipantsBtn" style="padding:4px 8px; font-size:0.76rem;">ล้าง</button>
+            </div>
+          </div>
+          <div id="participantChecks" class="checks"></div>
+        </div>
+        <button type="submit" style="width:100%;">บันทึกบิล</button>
+        <div id="billMsg" class="msg"></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="backdrop drawer-backdrop" id="memberBackdrop" aria-hidden="true">
+    <aside class="drawer" role="dialog" aria-label="จัดการสมาชิก">
+      <div class="modal-head">
+        <h2>จัดการสมาชิก & พร้อมเพย์</h2>
+        <button type="button" class="secondary" data-close="memberBackdrop">ปิด</button>
+      </div>
+      <div class="member-form-box">
+        <input type="text" id="memberInput" placeholder="ชื่อสมาชิก..." />
+        <input type="text" id="memberPromptPayInput" inputmode="numeric" placeholder="หมายเลขพร้อมเพย์ (ไม่บังคับ)" />
+        <button type="button" id="addMemberBtn" style="width:100%;">เพิ่มสมาชิก</button>
+      </div>
+      <div id="memberMsg" class="msg"></div>
+      <div id="memberList" style="margin-top:12px;"></div>
+    </aside>
+  </div>
+
+  <div class="backdrop" id="exportBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-label="เอกสารแจ้งภาระหนี้">
+      <div class="modal-head">
+        <h2>เอกสารแจ้งภาระหนี้ (Debt Statement)</h2>
+        <button type="button" class="secondary" data-close="exportBackdrop">ปิด</button>
+      </div>
+      <div class="export-actions">
+        <button type="button" id="exportPngBtn">บันทึกเป็น PNG (เหมาะกับมือถือ)</button>
+        <button type="button" id="printPdfBtn">พิมพ์ / บันทึก PDF (ฟอร์มใบแจ้งหนี้)</button>
+        <button type="button" class="secondary" id="openPrintWindowBtn">เปิดหน้าต่างพิมพ์แยก</button>
+        <button type="button" class="secondary" id="copyStatementBtn">คัดลอกข้อความ</button>
+        <button type="button" class="secondary" id="downloadCsvBtn">ดาวน์โหลด CSV</button>
+        <button type="button" class="secondary" id="downloadJsonBtn">ดาวน์โหลด JSON</button>
+      </div>
+      <div id="printHint" class="msg" style="color:#0f766e;"></div>
+      <div class="stamp-controls" aria-label="ปรับตำแหน่งตราประทับ">
+        <span style="font-weight:700; color:#0f766e;">ตราประทับ (ลากบนพรีวิวได้):</span>
+        <label>ขนาด <input type="range" id="stampScaleRange" min="0.6" max="1.6" step="0.05" value="1" /></label>
+        <label>ความเข้ม <input type="range" id="stampOpacityRange" min="0.15" max="1" step="0.05" value="0.72" /></label>
+        <label>เอียง <input type="range" id="stampRotRange" min="-35" max="25" step="1" value="-12" /></label>
+        <button type="button" class="secondary" id="resetStampBtn" style="padding:4px 9px; font-size:0.76rem;">รีเซ็ตตำแหน่ง</button>
+      </div>
+      <div class="statement-preview" id="statementPreview"></div>
+    </div>
+  </div>
+
+  <div class="backdrop" id="helpBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-label="คำอธิบายตรรกะการคำนวณ">
+      <div class="modal-head">
+        <h2 id="helpTitle">วิธีคำนวณ</h2>
+        <button type="button" class="secondary" data-close="helpBackdrop">ปิด</button>
+      </div>
+      <div id="helpBody" style="font-size:0.9rem;"></div>
+    </div>
+  </div>
+
+  <div class="backdrop" id="confirmBackdrop" aria-hidden="true">
+    <div class="confirm-modal" id="confirmModalBox" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="confirm-badge" id="confirmBadge">TripSplit · ยืนยันการทำงาน</div>
+      <h2 class="confirm-title" id="confirmTitle">ยืนยันการดำเนินการ</h2>
+      <p class="confirm-desc" id="confirmDesc"></p>
+      <div class="confirm-callout" id="confirmCallout" style="display:none;"></div>
+      <div class="confirm-actions">
+        <button type="button" class="secondary" id="confirmCancelBtn">ยกเลิก</button>
+        <button type="button" id="confirmOkBtn">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <section id="printStatementSheet" aria-hidden="true"></section>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "tripsplit_v16_data";
+    const LEGACY_KEYS = [
+      "tripsplit_v15_data","tripsplit_v14_data","tripsplit_v13_data","tripsplit_v12_data",
+      "tripsplit_v11_data","tripsplit_v10_data","tripsplit_v9_data","tripsplit_v8_data",
+      "tripsplit_v6_data","tripsplit_v5_data","tripsplit_v4_data"
+    ];
+
+    function todayLocalISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    }
+
+    function generateDocNo(dateISO, billsCount) {
+      const clean = (dateISO || todayLocalISO()).replaceAll("-", "");
+      return `TS-${clean}-${String((Number(billsCount) || 0) + 1).padStart(3, "0")}`;
+    }
+
+    const DEFAULT_DATA = {
+      tripName: "ทริปพักผ่อนกลุ่มเพื่อน",
+      organizerName: "ภูมิ",
+      setupCompleted: false,
+      docNo: "",
+      stamp: { x: 0, y: 0, scale: 1, opacity: 0.72, rot: -12 },
+      members: ["ภูมิ", "มิ้น", "กอล์ฟ"],
+      promptPays: { "ภูมิ": "0812345678", "มิ้น": "0898765432", "กอล์ฟ": "" },
+      bills: [
+        { id: "b1", title: "ค่าที่พักคืนแรก", amount: 3000, payer: "ภูมิ", participants: ["ภูมิ", "มิ้น", "กอล์ฟ"], createdAt: "2026-12-20" },
+        { id: "b2", title: "มื้อเย็นทะเลเผา", amount: 1000, payer: "มิ้น", participants: ["ภูมิ", "มิ้น", "กอล์ฟ"], createdAt: "2026-12-21" }
+      ]
+    };
+
+    let state = loadState();
+    let lastFocusedEl = null;
+
+    function loadState() {
+      for (const k of [STORAGE_KEY, ...LEGACY_KEYS]) {
+        try {
+          const raw = localStorage.getItem(k);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.members) && parsed.members.length) {
+            const billsArr = Array.isArray(parsed.bills) ? parsed.bills : [];
+            const isLegacyPlaceholder = !parsed.docNo || /^TS-2026-001[0-4]$/i.test(String(parsed.docNo).trim());
+            const hasLegacyData = billsArr.length > 0 || Boolean(parsed.setupCompleted);
+            return {
+              tripName: parsed.tripName || DEFAULT_DATA.tripName,
+              organizerName: parsed.organizerName || parsed.members[0] || DEFAULT_DATA.organizerName,
+              setupCompleted: Boolean(parsed.setupCompleted) || hasLegacyData,
+              docNo: isLegacyPlaceholder ? generateDocNo(todayLocalISO(), billsArr.length) : parsed.docNo,
+              stamp: {
+                x: Number(parsed.stamp?.x) || 0,
+                y: Number(parsed.stamp?.y) || 0,
+                scale: Number(parsed.stamp?.scale) || 1,
+                opacity: parsed.stamp?.opacity !== undefined ? Number(parsed.stamp.opacity) : 0.72,
+                rot: parsed.stamp?.rot !== undefined ? Number(parsed.stamp.rot) : -12
+              },
+              members: parsed.members,
+              promptPays: (parsed.promptPays && typeof parsed.promptPays === "object") ? parsed.promptPays : {},
+              bills: billsArr.map((b, i) => ({
+                id: b.id || `b_${i}`,
+                title: b.title || "รายการ",
+                amount: Number(b.amount) || 0,
+                payer: b.payer || parsed.members[0],
+                participants: Array.isArray(b.participants) && b.participants.length ? b.participants : parsed.members,
+                createdAt: b.createdAt || todayLocalISO()
+              }))
+            };
+          }
+        } catch {}
+      }
+      return structuredClone(DEFAULT_DATA);
+    }
+
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function getPromptPay(name) { return String(state.promptPays?.[name] || "").trim(); }
+    function formatMoney(n) { return Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function formatThaiDate(iso) {
+      if (!iso) return "-";
+      const [y, m, d] = iso.split("-").map(Number);
+      if (!y || !m || !d) return iso;
+      return new Date(y, m - 1, d).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
+    }
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = String(str ?? "");
+      return div.innerHTML;
+    }
+    function buildPersonIconSvg() {
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.8" /><path d="M5.5 19.2c0-3.1 2.9-5.2 6.5-5.2s6.5 2.1 6.5 5.2" /></svg>`;
+    }
+    function showToast(text) {
+      const el = document.getElementById("toast");
+      el.textContent = text;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+    function computeBillBreakdown(bill) {
+      const totalCents = Math.round(Number(bill.amount) * 100);
+      const count = bill.participants.length || 1;
+      const base = Math.floor(totalCents / count);
+      const rem = totalCents - base * count;
+      const shares = {};
+      bill.participants.forEach((p, idx) => { shares[p] = (base + (idx < rem ? 1 : 0)) / 100; });
+      return { shares, avgDisplay: totalCents / count / 100, isExact: rem === 0 };
+    }
+    function computeTripSummary() {
+      const stats = {};
+      state.members.forEach((m) => { stats[m] = { paid: 0, share: 0, net: 0, billCount: 0 }; });
+      const breakdowns = {};
+      let totalSpent = 0;
+      state.bills.forEach((bill) => {
+        totalSpent += Number(bill.amount) || 0;
+        const br = computeBillBreakdown(bill);
+        breakdowns[bill.id] = br;
+        if (!stats[bill.payer]) stats[bill.payer] = { paid: 0, share: 0, net: 0, billCount: 0 };
+        stats[bill.payer].paid += Number(bill.amount) || 0;
+        bill.participants.forEach((p) => {
+          if (!stats[p]) stats[p] = { paid: 0, share: 0, net: 0, billCount: 0 };
+          stats[p].share += br.shares[p] || 0;
+          stats[p].billCount += 1;
+        });
+      });
+      Object.keys(stats).forEach((m) => { stats[m].net = Math.round((stats[m].paid - stats[m].share) * 100) / 100; });
+      const debtors = [], creditors = [];
+      state.members.forEach((m) => {
+        const net = stats[m].net;
+        if (net < -0.01) debtors.push({ person: m, amount: -net });
+        else if (net > 0.01) creditors.push({ person: m, amount: net });
+      });
+      debtors.sort((a, b) => b.amount - a.amount);
+      creditors.sort((a, b) => b.amount - a.amount);
+      const transfers = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const pay = Math.min(debtors[i].amount, creditors[j].amount);
+        transfers.push({ from: debtors[i].person, to: creditors[j].person, amount: Math.round(pay * 100) / 100 });
+        debtors[i].amount -= pay; creditors[j].amount -= pay;
+        if (debtors[i].amount < 0.01) i++;
+        if (creditors[j].amount < 0.01) j++;
+      }
+      return { totalSpent, stats, breakdowns, transfers };
+    }
+    function groupTransfersBySender(transfers) {
+      const map = new Map();
+      transfers.forEach((t) => {
+        if (!map.has(t.from)) map.set(t.from, { from: t.from, total: 0, items: [] });
+        const g = map.get(t.from);
+        g.items.push({ to: t.to, amount: t.amount });
+        g.total = Math.round((g.total + t.amount) * 100) / 100;
+      });
+      return Array.from(map.values());
+    }
+    function buildCertifiedStampSvg(organizerName) {
+      const safeSub = escapeHtml((organizerName || "VERIFIED").slice(0, 14));
+      return `<svg class="inv-stamp-svg" viewBox="0 0 220 220" aria-hidden="true"><defs><path id="stampTopArc" d="M 32,110 A 78,78 0 1,1 188,110" /><path id="stampBotArc" d="M 192,110 A 82,82 0 1,1 28,110" /><mask id="grungeMask"><rect width="220" height="220" fill="#fff" /><circle cx="52" cy="46" r="3" fill="#000" /><circle cx="174" cy="54" r="2.5" fill="#000" /><circle cx="186" cy="148" r="3.5" fill="#000" /><circle cx="42" cy="160" r="2.8" fill="#000" /><rect x="65" y="18" width="12" height="3" transform="rotate(12 65 18)" fill="#000" /><rect x="148" y="192" width="14" height="3" transform="rotate(-18 148 192)" fill="#000" /><rect x="16" y="112" width="4" height="14" fill="#000" /><rect x="198" y="96" width="4" height="16" fill="#000" /><circle cx="110" cy="110" r="46" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="6 9 3 11" opacity="0.45" /></mask></defs><g mask="url(#grungeMask)" fill="none" stroke="#c82828"><circle cx="110" cy="110" r="98" stroke-width="6" stroke-dasharray="140 8 220 6 180 10" /><circle cx="110" cy="110" r="90" stroke-width="2.2" /><circle cx="110" cy="110" r="62" stroke-width="3.2" /><circle cx="110" cy="110" r="56" stroke-width="1.5" /><text fill="#c82828" stroke="none" font-size="19" font-weight="900" letter-spacing="5"><textPath href="#stampTopArc" startOffset="50%" text-anchor="middle">CERTIFIED</textPath></text><text fill="#c82828" stroke="none" font-size="17" font-weight="800" letter-spacing="3"><textPath href="#stampBotArc" startOffset="50%" text-anchor="middle">CERTIFIED</textPath></text><g fill="#c82828" stroke="none" transform="translate(65, 68) scale(0.92)"><path d="M10,44 L26,44 L26,84 L10,84 Z" rx="3" /><path d="M31,44 C38,34 45,20 48,11 C50,6 56,6 58,12 C60,18 57,28 55,34 L82,34 C88,34 91,39 89,45 C92,48 92,54 88,58 C90,62 89,68 85,71 C87,76 83,82 77,82 L33,82 L31,76 Z" /></g></g><text x="110" y="206" text-anchor="middle" fill="#b91c1c" font-size="9" font-weight="700" opacity="0.8">${safeSub}</text></svg>`;
+    }
+    function buildInvoiceHtml(summary) {
+      const { totalSpent, stats, transfers } = summary;
+      const issuedDate = formatThaiDate(todayLocalISO());
+      const docNo = state.docNo || generateDocNo(todayLocalISO(), state.bills.length);
+      const billRows = state.bills.map((b, idx) => {
+        const br = computeBillBreakdown(b);
+        return `<tr><td class="num">${idx + 1}</td><td><strong>${escapeHtml(b.title)}</strong><br/><span style="color:#475569; font-size:0.75rem;">ผู้จ่าย: ${escapeHtml(b.payer)} · ผู้ร่วมหาร: ${escapeHtml(b.participants.join(", "))}</span><br/><span class="inv-per-head">ตกคนละ ${escapeHtml(formatMoney(br.avgDisplay))} ฿</span></td><td>${escapeHtml(formatThaiDate(b.createdAt))}</td><td class="num">${b.participants.length}</td><td class="num">${formatMoney(b.amount)}</td></tr>`;
+      }).join("") || `<tr><td colspan="5" style="text-align:center; color:#64748b;">ไม่มีรายการบิล</td></tr>`;
+      const groupedTransfers = groupTransfersBySender(transfers);
+      const transferGroupsHtml = groupedTransfers.map((g) => `<div class="inv-transfer-group"><div class="inv-transfer-head"><span>${escapeHtml(g.from)} ต้องโอน</span><span>รวม ${formatMoney(g.total)} ฿</span></div>${g.items.map((item) => { const pp = getPromptPay(item.to); return `<div class="inv-transfer-row"><div><span>โอนให้ ${escapeHtml(item.to)}</span>${pp ? `<span class="inv-transfer-pp">พร้อมเพย์: ${escapeHtml(pp)}</span>` : ""}</div><span class="inv-transfer-amt">${formatMoney(item.amount)} ฿</span></div>`; }).join("")}</div>`).join("") || `<div class="inv-transfer-group"><div class="inv-transfer-row" style="justify-content:center; color:#64748b;">ไม่มียอดค้างโอน</div></div>`;
+      const personRows = state.members.map((m) => {
+        const s = stats[m] || { paid: 0, share: 0, net: 0 };
+        const statusText = s.net > 0.01 ? `รับคืน +${formatMoney(s.net)}` : s.net < -0.01 ? `จ่ายเพิ่ม ${formatMoney(s.net)}` : "เท่าทุน";
+        return `<div class="inv-total-row"><span>${escapeHtml(m)} · ${statusText}</span><span>จ่าย ${formatMoney(s.paid)} / หาร ${formatMoney(s.share)}</span></div>`;
+      }).join("");
+      return `<div class="inv-page"><div class="inv-top-banner"><span>เอกสารแจ้งภาระหนี้ค่าใช้จ่ายทริป</span><span>เลขที่ ${escapeHtml(docNo)}</span></div><div class="inv-header"><div class="inv-org-box"><div class="inv-logo">TS</div><div><div class="inv-org-name">${escapeHtml(state.tripName)}</div><div class="inv-org-sub">สมาชิก (${state.members.length} คน): ${escapeHtml(state.members.join(", "))}</div></div></div><div class="inv-title-block"><div class="inv-title-th">ใบแจ้งหนี้</div><div class="inv-title-en">STATEMENT</div></div></div><div class="inv-meta"><div><div class="inv-meta-row"><span class="inv-meta-lbl">หัวข้อทริป:</span><span>${escapeHtml(state.tripName)}</span></div><div class="inv-meta-row"><span class="inv-meta-lbl">ผู้จัดการทริป:</span><span>${escapeHtml(state.organizerName || "-")}</span></div><div class="inv-meta-row"><span class="inv-meta-lbl">จำนวนบิล:</span><span>${state.bills.length} รายการ</span></div></div><div><div class="inv-meta-row"><span class="inv-meta-lbl">เลขที่เอกสาร:</span><span>${escapeHtml(docNo)}</span></div><div class="inv-meta-row"><span class="inv-meta-lbl">วันที่ออกเอกสาร:</span><span>${escapeHtml(issuedDate)}</span></div><div class="inv-meta-row"><span class="inv-meta-lbl">รายการโอน:</span><span>${transfers.length} รายการ</span></div></div></div><div class="inv-body"><div class="inv-section-title">1. รายการค่าใช้จ่าย</div><table class="inv-table"><thead><tr><th style="width:48px;" class="num">ลำดับ</th><th>รายละเอียด</th><th style="width:108px;">วันที่</th><th style="width:64px;" class="num">จำนวนคน</th><th style="width:110px;" class="num">จำนวนเงิน (฿)</th></tr></thead><tbody>${billRows}</tbody></table><div class="inv-section-title">2. รายการโอนเงินสรุป (แยกตามผู้โอน)</div><div class="inv-transfer-groups">${transferGroupsHtml}</div><div class="inv-bottom-grid"><div class="inv-totals"><div class="inv-total-row" style="font-weight:700; background:#f8fafc;"><span>สรุปรายบุคคล</span><span>จ่ายจริง / ส่วนแบ่ง</span></div>${personRows}<div class="inv-total-row grand"><span>ยอดรวมทั้งทริป</span><span>${formatMoney(totalSpent)} ฿</span></div></div></div></div><div class="inv-sign-row"><div class="inv-sign-box">${buildCertifiedStampSvg(state.organizerName)}<div style="font-weight:700; font-size:0.95rem; margin-bottom:-24px; line-height:1.15; position:relative; z-index:2;">${escapeHtml(state.organizerName || "ผู้จัดทำรายการ")}</div><div class="inv-sign-line"></div><div>ผู้จัดการทริป</div><div style="font-size:0.72rem; color:#64748b; margin-top:4px; position:relative; z-index:2;">เอกสารนี้ออกโดยระบบอัตโนมัติ ไม่จำเป็นต้องมีลายมือชื่อ</div></div></div><div class="inv-footer"><span>เลขที่ ${escapeHtml(docNo)}</span><span>วันที่พิมพ์ ${escapeHtml(issuedDate)}</span></div></div>`;
+    }
+    function buildGroupedSettlementText(transfers) {
+      const groups = groupTransfersBySender(transfers);
+      if (!groups.length) return "ไม่มียอดค้างโอน";
+      return groups.map((g) => `${g.from} ต้องโอนรวม ${formatMoney(g.total)} บาท\n` + g.items.map((item) => { const pp = getPromptPay(item.to); return `  - โอนให้ ${item.to}: ${formatMoney(item.amount)} บาท${pp ? ` (พร้อมเพย์: ${pp})` : ""}`; }).join("\n")).join("\n\n");
+    }
+    function buildPlainStatementText(summary) {
+      return [
+        `ใบแจ้งหนี้ภาระหนี้: ${state.tripName} (${state.docNo})`,
+        `ผู้จัดการทริป: ${state.organizerName || "-"}`,
+        `วันที่ออกเอกสาร: ${formatThaiDate(todayLocalISO())}`,
+        `ยอดรวมทั้งทริป: ${formatMoney(summary.totalSpent)} บาท (${state.bills.length} บิล)`,
+        "", "--- รายการโอนเงิน (แยกตามผู้โอน) ---", buildGroupedSettlementText(summary.transfers),
+        "", "--- สรุปรายบุคคล (จ่ายจริง / ส่วนแบ่ง / สุทธิ) ---",
+        ...state.members.map((m) => { const s = summary.stats[m]; return `- ${m}: จ่าย ${formatMoney(s.paid)} | หาร ${formatMoney(s.share)} | สุทธิ ${s.net >= 0 ? "+" : ""}${formatMoney(s.net)}`; })
+      ].join("\n");
+    }
+    function syncScreenVisibility() {
+      const setupEl = document.getElementById("setupScreen"), appEl = document.getElementById("appShell"), fabEl = document.getElementById("openAddBillBtn");
+      if (!state.setupCompleted) {
+        setupEl.style.display = "flex"; appEl.style.display = "none"; fabEl.style.display = "none";
+        document.getElementById("setupTripName").value = state.tripName || "";
+        document.getElementById("setupOrganizer").value = state.organizerName || "";
+        document.getElementById("setupPromptPay").value = getPromptPay(state.organizerName || "");
+      } else {
+        setupEl.style.display = "none"; appEl.style.display = "block"; fabEl.style.display = "flex";
+      }
+    }
+    function applyStampTransform() {
+      const st = state.stamp || { x: 0, y: 0, scale: 1, opacity: 0.72, rot: -12 };
+      document.querySelectorAll(".inv-stamp-svg").forEach((svg) => {
+        svg.style.setProperty("--stamp-x", `${st.x}px`); svg.style.setProperty("--stamp-y", `${st.y}px`);
+        svg.style.setProperty("--stamp-scale", String(st.scale)); svg.style.setProperty("--stamp-opacity", String(st.opacity));
+        svg.style.setProperty("--stamp-rot", `${st.rot}deg`);
+      });
+      const scaleEl = document.getElementById("stampScaleRange"), opEl = document.getElementById("stampOpacityRange"), rotEl = document.getElementById("stampRotRange");
+      if (scaleEl) scaleEl.value = st.scale; if (opEl) opEl.value = st.opacity; if (rotEl) rotEl.value = st.rot;
+    }
+    function bindStampInteractions() {
+      const scaleEl = document.getElementById("stampScaleRange"), opEl = document.getElementById("stampOpacityRange"), rotEl = document.getElementById("stampRotRange"), resetBtn = document.getElementById("resetStampBtn");
+      const updateRange = () => {
+        state.stamp = { ...(state.stamp || { x: 0, y: 0 }), scale: parseFloat(scaleEl.value) || 1, opacity: parseFloat(opEl.value) || 0.72, rot: parseFloat(rotEl.value) || -12 };
+        saveState(); applyStampTransform();
+      };
+      scaleEl?.addEventListener("input", updateRange); opEl?.addEventListener("input", updateRange); rotEl?.addEventListener("input", updateRange);
+      resetBtn?.addEventListener("click", () => { state.stamp = { x: 0, y: 0, scale: 1, opacity: 0.72, rot: -12 }; saveState(); applyStampTransform(); showToast("รีเซ็ตตำแหน่งตราประทับแล้ว"); });
+      const preview = document.getElementById("statementPreview");
+      let dragState = null;
+      preview?.addEventListener("pointerdown", (e) => {
+        const svg = e.target.closest(".inv-stamp-svg"); if (!svg) return;
+        e.preventDefault(); svg.setPointerCapture?.(e.pointerId); svg.classList.add("dragging");
+        const cur = state.stamp || { x: 0, y: 0, scale: 1, opacity: 0.72, rot: -12 };
+        dragState = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, origX: cur.x, origY: cur.y, svg };
+      });
+      preview?.addEventListener("pointermove", (e) => {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        state.stamp = { ...(state.stamp || { scale: 1, opacity: 0.72, rot: -12 }), x: Math.round(dragState.origX + (e.clientX - dragState.startX)), y: Math.round(dragState.origY + (e.clientY - dragState.startY)) };
+        applyStampTransform();
+      });
+      const endDrag = (e) => { if (!dragState || e.pointerId !== dragState.pointerId) return; dragState.svg.classList.remove("dragging"); dragState = null; saveState(); };
+      preview?.addEventListener("pointerup", endDrag); preview?.addEventListener("pointercancel", endDrag);
+    }
+    function syncParticipantChips() {
+      document.querySelectorAll("#participantChecks .check-chip").forEach((chip) => {
+        const cb = chip.querySelector('input[type="checkbox"]');
+        chip.classList.toggle("is-checked", Boolean(cb?.checked));
+      });
+    }
+    function renderAll() {
+      syncScreenVisibility();
+      const summary = computeTripSummary();
+      const { totalSpent, stats, breakdowns, transfers } = summary;
+      const personIcon = buildPersonIconSvg();
+      document.getElementById("tripSubtitle").textContent = `ทริป: ${state.tripName} · ผู้จัดการทริป: ${state.organizerName || "-"}`;
+      document.getElementById("memberCount").textContent = state.members.length;
+      document.getElementById("kpiTotal").textContent = `${formatMoney(totalSpent)} ฿`;
+      document.getElementById("kpiBills").textContent = state.bills.length;
+      document.getElementById("kpiTransfers").textContent = transfers.length;
+
+      const groupedTransfers = groupTransfersBySender(transfers);
+      document.getElementById("settlementList").innerHTML = groupedTransfers.length
+        ? groupedTransfers.map((g) => `<div class="settlement-group"><div class="settlement-group-head"><div class="settlement-group-title"><span class="settlement-group-badge">${personIcon}</span><span>${escapeHtml(g.from)} ต้องโอน</span></div><span class="settlement-group-total">รวม ${formatMoney(g.total)} ฿</span></div><div class="settlement-items">${g.items.map((item) => { const pp = getPromptPay(item.to); return `<div class="settlement-item"><div class="settlement-info"><span class="settlement-main">โอนให้ ${escapeHtml(item.to)}</span>${pp ? `<span class="settlement-pp">พร้อมเพย์: <strong>${escapeHtml(pp)}</strong> <button type="button" class="pp-copy-btn" data-copy-pp="${escapeHtml(pp)}">คัดลอกเลข</button></span>` : `<span class="settlement-pp">ยังไม่ระบุเลขพร้อมเพย์</span>`}</div><span class="settlement-amt">${formatMoney(item.amount)} ฿</span></div>`; }).join("")}</div></div>`).join("")
+        : `<p style="color:var(--muted); margin:0; font-size:0.88rem;">ยังไม่มียอดค้างโอน</p>`;
+
+      document.getElementById("personList").innerHTML = state.members.map((m) => {
+        const s = stats[m] || { paid: 0, share: 0, net: 0, billCount: 0 };
+        const cls = s.net > 0.01 ? "pill-pos" : s.net < -0.01 ? "pill-neg" : "pill-zero";
+        const label = s.net > 0.01 ? `ได้คืน +${formatMoney(s.net)} ฿` : s.net < -0.01 ? `จ่ายเพิ่ม ${formatMoney(s.net)} ฿` : "เท่าทุน";
+        return `<div class="person-row"><div><div class="person-name">${escapeHtml(m)}</div><div class="person-sub">จ่ายก่อน ${formatMoney(s.paid)} · ค่าตัว ${formatMoney(s.share)} · ${s.billCount} บิล</div></div><span class="status-pill ${cls}">${label}</span></div>`;
+      }).join("");
+
+      const filterDate = document.getElementById("filterDate").value, sortOrder = document.getElementById("sortOrder").value;
+      const bills = state.bills.filter((b) => !filterDate || b.createdAt === filterDate).slice().sort((a, b) => sortOrder === "oldest" ? String(a.createdAt).localeCompare(String(b.createdAt)) : String(b.createdAt).localeCompare(String(a.createdAt)));
+      document.getElementById("billList").innerHTML = bills.length
+        ? bills.map((b) => {
+            const br = breakdowns[b.id];
+            const rows = b.participants.map((p) => `<li>${escapeHtml(p)}: ${formatMoney(br.shares[p])} บาท</li>`).join("");
+            return `<div class="bill-card"><div class="bill-top"><div><div class="bill-title">${escapeHtml(b.title)}</div><div class="bill-meta">${escapeHtml(formatThaiDate(b.createdAt))} · จ่ายก่อน: <strong>${escapeHtml(b.payer)}</strong> · หาร ${b.participants.length} คน</div><span class="per-head">ตกคนละ ${formatMoney(br.avgDisplay)} บาท</span></div><div class="bill-amt"><div>${formatMoney(b.amount)} ฿</div><button type="button" class="danger" data-del-bill="${escapeHtml(b.id)}" style="margin-top:6px;">ลบ</button></div></div><details><summary>ดูยอดแยกตามรายคน</summary><ul style="margin:6px 0 0; padding-left:18px;">${rows}</ul></details></div>`;
+          }).join("")
+        : `<p style="color:var(--muted); margin:0; font-size:0.88rem;">ไม่พบบิลตามเงื่อนไข</p>`;
+
+      const payerSelect = document.getElementById("payerSelect"), prevPayer = payerSelect.value;
+      payerSelect.innerHTML = state.members.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+      if (state.members.includes(prevPayer)) payerSelect.value = prevPayer;
+
+      const checks = document.getElementById("participantChecks"), prevChecked = new Set(Array.from(checks.querySelectorAll("input:checked")).map((el) => el.value));
+      checks.innerHTML = state.members.map((m) => {
+        const checked = prevChecked.size ? prevChecked.has(m) : true;
+        return `<label class="check-chip ${checked ? "is-checked" : ""}"><input type="checkbox" value="${escapeHtml(m)}" ${checked ? "checked" : ""} /><span class="check-avatar" aria-hidden="true">${personIcon}</span><span class="check-name">${escapeHtml(m)}</span><span class="check-mark" aria-hidden="true">✓</span></label>`;
+      }).join("");
+
+      document.getElementById("memberList").innerHTML = state.members.map((m) => {
+        const pp = getPromptPay(m);
+        return `<div class="person-row"><div><div class="person-name">${escapeHtml(m)}</div><div class="person-sub">${pp ? `พร้อมเพย์: ${escapeHtml(pp)}` : "ยังไม่ระบุเลขพร้อมเพย์"}</div></div><div class="member-actions"><button type="button" class="secondary" data-edit-pp="${escapeHtml(m)}" style="padding:6px 10px; font-size:0.78rem;">พร้อมเพย์</button><button type="button" class="danger" data-del-member="${escapeHtml(m)}">ลบ</button></div></div>`;
+      }).join("");
+
+      const invoiceHtml = buildInvoiceHtml(summary);
+      document.getElementById("printStatementSheet").innerHTML = invoiceHtml;
+      document.getElementById("statementPreview").innerHTML = invoiceHtml;
+      applyStampTransform();
+    }
+
+    function openWebConfirm({ badge = "TripSplit · ยืนยันการทำงาน", title = "ยืนยันการดำเนินการ", desc = "", warning = "", okText = "ยืนยัน", cancelText = "ยกเลิก", danger = false } = {}) {
+      return new Promise((resolve) => {
+        const backdrop = document.getElementById("confirmBackdrop");
+        const box = document.getElementById("confirmModalBox");
+        const badgeEl = document.getElementById("confirmBadge");
+        const titleEl = document.getElementById("confirmTitle");
+        const descEl = document.getElementById("confirmDesc");
+        const calloutEl = document.getElementById("confirmCallout");
+        const okBtn = document.getElementById("confirmOkBtn");
+        const cancelBtn = document.getElementById("confirmCancelBtn");
+
+        box.classList.toggle("is-danger", Boolean(danger));
+        badgeEl.textContent = badge;
+        titleEl.textContent = title;
+        descEl.textContent = desc;
+        if (warning) {
+          calloutEl.innerHTML = warning;
+          calloutEl.style.display = "block";
+        } else {
+          calloutEl.style.display = "none";
+        }
+        okBtn.textContent = okText;
+        okBtn.className = danger ? "danger" : "";
+        cancelBtn.textContent = cancelText;
+
+        let settled = false;
+        const finish = (val) => {
+          if (settled) return;
+          settled = true;
+          backdrop.classList.remove("open");
+          backdrop.setAttribute("aria-hidden", "true");
+          okBtn.removeEventListener("click", onOk);
+          cancelBtn.removeEventListener("click", onCancel);
+          backdrop.removeEventListener("click", onBackdrop);
+          document.removeEventListener("keydown", onKey);
+          resolve(val);
+        };
+        const onOk = () => finish(true);
+        const onCancel = () => finish(false);
+        const onBackdrop = (e) => { if (e.target === backdrop) finish(false); };
+        const onKey = (e) => { if (e.key === "Escape") finish(false); };
+
+        okBtn.addEventListener("click", onOk);
+        cancelBtn.addEventListener("click", onCancel);
+        backdrop.addEventListener("click", onBackdrop);
+        document.addEventListener("keydown", onKey);
+
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+        okBtn.focus();
+      });
+    }
+
+    function openModal(id, triggerEl) { lastFocusedEl = triggerEl || document.activeElement; const el = document.getElementById(id); if (el) { el.classList.add("open"); el.setAttribute("aria-hidden", "false"); } }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); if (lastFocusedEl && typeof lastFocusedEl.focus === "function") lastFocusedEl.focus(); }
+    function svgToDataUrl(svgEl) {
+      const clone = svgEl.cloneNode(true);
+      if (!clone.getAttribute("xmlns")) clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      const xml = new XMLSerializer().serializeToString(clone);
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth) {
+      const chars = Array.from(String(text || ""));
+      const lines = [];
+      let line = "";
+      for (const ch of chars) {
+        const test = line + ch;
+        if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+          lines.push(line);
+          line = ch;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines.length ? lines : [""];
+    }
+
+    async function exportInvoiceAsPng() {
+      const hint = document.getElementById("printHint");
+      hint.textContent = "กำลังสร้างรูปภาพ PNG...";
+      try {
+        const summary = computeTripSummary();
+        const { totalSpent, stats, transfers } = summary;
+        const groupedTransfers = groupTransfersBySender(transfers);
+        const issuedDate = formatThaiDate(todayLocalISO());
+        const docNo = state.docNo || generateDocNo(todayLocalISO(), state.bills.length);
+
+        const width = 920;
+        const pad = 36;
+        const innerW = width - pad * 2;
+        const fontBase = '"Noto Sans Thai", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
+
+        // Measure dynamic height first using a scratch canvas
+        const scratch = document.createElement("canvas");
+        const sctx = scratch.getContext("2d");
+
+        const billItems = state.bills.map((b, idx) => {
+          const br = computeBillBreakdown(b);
+          sctx.font = `700 18px ${fontBase}`;
+          const titleLines = wrapCanvasText(sctx, `${idx + 1}. ${b.title}`, innerW - 220);
+          sctx.font = `400 14px ${fontBase}`;
+          const metaLines = wrapCanvasText(sctx, `จ่ายก่อน: ${b.payer} · หาร ${b.participants.length} คน · ตกคนละ ${formatMoney(br.avgDisplay)} ฿`, innerW - 220);
+          return { b, br, titleLines, metaLines, h: Math.max(68, 22 + titleLines.length * 24 + metaLines.length * 20 + 14) };
+        });
+
+        const billsBoxH = billItems.length
+          ? billItems.reduce((acc, it) => acc + it.h, 0) + 12
+          : 56;
+
+        const transferRowsCount = groupedTransfers.length
+          ? groupedTransfers.reduce((acc, g) => acc + 1 + g.items.length, 0)
+          : 1;
+        const transfersH = groupedTransfers.length
+          ? groupedTransfers.reduce((acc, g) => acc + 42 + g.items.length * 46 + 12, 0)
+          : 56;
+
+        const personH = Math.max(1, state.members.length) * 40 + 46;
+        const totalHeight = 164 + 116 + 52 + billsBoxH + 52 + transfersH + personH + 165 + 64;
+
+        const scale = 2;
+        const canvas = document.createElement("canvas");
+        canvas.width = width * scale;
+        canvas.height = totalHeight * scale;
+        const ctx = canvas.getContext("2d");
+        ctx.scale(scale, scale);
+
+        // Background
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, totalHeight);
+
+        // Top banner gradient
+        const topGrad = ctx.createLinearGradient(0, 0, width, 0);
+        topGrad.addColorStop(0, "#00b894");
+        topGrad.addColorStop(0.5, "#0984e3");
+        topGrad.addColorStop(1, "#6366f1");
+        ctx.fillStyle = topGrad;
+        ctx.fillRect(0, 0, width, 46);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `700 15px ${fontBase}`;
+        ctx.textBaseline = "middle";
+        ctx.fillText("เอกสารแจ้งภาระหนี้ค่าใช้จ่ายทริป (TripSplit PNG)", pad, 23);
+        ctx.textAlign = "right";
+        ctx.fillText(`เลขที่ ${docNo}`, width - pad, 23);
+        ctx.textAlign = "left";
+
+        // Header block
+        let y = 70;
+        drawRoundedRectPath(ctx, pad, y, 64, 64, 14);
+        const logoGrad = ctx.createLinearGradient(pad, y, pad + 64, y + 64);
+        logoGrad.addColorStop(0, "#00c9a7");
+        logoGrad.addColorStop(1, "#00a8ff");
+        ctx.fillStyle = logoGrad;
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `900 22px ${fontBase}`;
+        ctx.textAlign = "center";
+        ctx.fillText("TS", pad + 32, y + 33);
+        ctx.textAlign = "left";
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = `800 25px ${fontBase}`;
+        ctx.fillText(state.tripName || "ทริปของฉัน", pad + 80, y + 18);
+        ctx.fillStyle = "#475569";
+        ctx.font = `500 15px ${fontBase}`;
+        const memText = wrapCanvasText(ctx, `สมาชิก (${state.members.length} คน): ${state.members.join(", ")}`, innerW - 220);
+        memText.forEach((ln, idx) => ctx.fillText(ln, pad + 80, y + 46 + idx * 20));
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#0284c7";
+        ctx.font = `900 30px ${fontBase}`;
+        ctx.fillText("ใบแจ้งหนี้", width - pad, y + 18);
+        ctx.fillStyle = "#64748b";
+        ctx.font = `700 13px ${fontBase}`;
+        ctx.fillText("STATEMENT", width - pad, y + 46);
+        ctx.textAlign = "left";
+
+        y += 96;
+        // Meta bar
+        drawRoundedRectPath(ctx, pad, y, innerW, 82, 14);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fill();
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = `600 14px ${fontBase}`;
+        ctx.fillText(`ผู้จัดการทริป: ${state.organizerName || "-"}`, pad + 18, y + 26);
+        ctx.fillText(`จำนวนบิล: ${state.bills.length} รายการ · รายการโอน: ${transfers.length} รายการ`, pad + 18, y + 54);
+        ctx.textAlign = "right";
+        ctx.fillText(`วันที่ออกเอกสาร: ${issuedDate}`, width - pad - 18, y + 26);
+        ctx.fillText(`ยอดรวมทั้งทริป: ${formatMoney(totalSpent)} ฿`, width - pad - 18, y + 54);
+        ctx.textAlign = "left";
+
+        // Section 1: Bills
+        y += 108;
+        ctx.fillStyle = "#0284c7";
+        ctx.font = `800 16px ${fontBase}`;
+        ctx.fillText("1. รายการค่าใช้จ่าย", pad, y);
+        y += 18;
+
+        if (!billItems.length) {
+          drawRoundedRectPath(ctx, pad, y, innerW, 48, 12);
+          ctx.fillStyle = "#f8fafc";
+          ctx.fill();
+          ctx.fillStyle = "#64748b";
+          ctx.font = `500 15px ${fontBase}`;
+          ctx.fillText("ไม่มีรายการบิล", pad + 16, y + 24);
+          y += 60;
+        } else {
+          for (const it of billItems) {
+            drawRoundedRectPath(ctx, pad, y, innerW, it.h, 12);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+            ctx.strokeStyle = "#e2e8f0";
+            ctx.stroke();
+
+            let ty = y + 18;
+            ctx.fillStyle = "#0f172a";
+            ctx.font = `700 16px ${fontBase}`;
+            for (const ln of it.titleLines) { ctx.fillText(ln, pad + 16, ty); ty += 22; }
+            ctx.fillStyle = "#475569";
+            ctx.font = `500 13px ${fontBase}`;
+            for (const ln of it.metaLines) { ctx.fillText(ln, pad + 16, ty); ty += 19; }
+
+            ctx.textAlign = "right";
+            ctx.fillStyle = "#0284c7";
+            ctx.font = `800 17px ${fontBase}`;
+            ctx.fillText(`${formatMoney(it.b.amount)} ฿`, width - pad - 16, y + 22);
+            ctx.fillStyle = "#64748b";
+            ctx.font = `500 12px ${fontBase}`;
+            ctx.fillText(formatThaiDate(it.b.createdAt), width - pad - 16, y + 44);
+            ctx.textAlign = "left";
+            y += it.h + 10;
+          }
+        }
+
+        // Section 2: Transfers
+        y += 14;
+        ctx.fillStyle = "#0284c7";
+        ctx.font = `800 16px ${fontBase}`;
+        ctx.fillText("2. รายการโอนเงินสรุป (แยกตามผู้โอน)", pad, y);
+        y += 18;
+
+        if (!groupedTransfers.length) {
+          drawRoundedRectPath(ctx, pad, y, innerW, 48, 12);
+          ctx.fillStyle = "#ecfdf5";
+          ctx.fill();
+          ctx.fillStyle = "#065f46";
+          ctx.font = `600 15px ${fontBase}`;
+          ctx.fillText("ไม่มียอดค้างโอน", pad + 16, y + 24);
+          y += 60;
+        } else {
+          for (const g of groupedTransfers) {
+            const gh = 42 + g.items.length * 46 + 8;
+            drawRoundedRectPath(ctx, pad, y, innerW, gh, 14);
+            ctx.fillStyle = "#ecfdf5";
+            ctx.fill();
+            ctx.strokeStyle = "#6ee7b7";
+            ctx.stroke();
+
+            ctx.fillStyle = "#065f46";
+            ctx.font = `800 15px ${fontBase}`;
+            ctx.fillText(`${g.from} ต้องโอน`, pad + 16, y + 21);
+            ctx.textAlign = "right";
+            ctx.fillText(`รวม ${formatMoney(g.total)} ฿`, width - pad - 16, y + 21);
+            ctx.textAlign = "left";
+
+            let iy = y + 42;
+            for (const item of g.items) {
+              const pp = getPromptPay(item.to);
+              drawRoundedRectPath(ctx, pad + 12, iy, innerW - 24, 40, 10);
+              ctx.fillStyle = "#ffffff";
+              ctx.fill();
+              ctx.fillStyle = "#0f172a";
+              ctx.font = `700 14px ${fontBase}`;
+              ctx.fillText(`โอนให้ ${item.to}${pp ? ` · พร้อมเพย์: ${pp}` : ""}`, pad + 24, iy + 20);
+              ctx.textAlign = "right";
+              ctx.fillStyle = "#059669";
+              ctx.font = `800 15px ${fontBase}`;
+              ctx.fillText(`${formatMoney(item.amount)} ฿`, width - pad - 24, iy + 20);
+              ctx.textAlign = "left";
+              iy += 46;
+            }
+            y += gh + 12;
+          }
+        }
+
+        // Section 3: Person summary + Grand Total
+        y += 10;
+        drawRoundedRectPath(ctx, pad, y, innerW, personH, 14);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fill();
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.stroke();
+
+        let py = y + 20;
+        for (const m of state.members) {
+          const s = stats[m] || { paid: 0, share: 0, net: 0 };
+          const statusText = s.net > 0.01 ? `รับคืน +${formatMoney(s.net)}` : s.net < -0.01 ? `จ่ายเพิ่ม ${formatMoney(s.net)}` : "เท่าทุน";
+          ctx.fillStyle = "#0f172a";
+          ctx.font = `600 14px ${fontBase}`;
+          ctx.fillText(`${m} · ${statusText}`, pad + 16, py);
+          ctx.textAlign = "right";
+          ctx.fillStyle = "#475569";
+          ctx.fillText(`จ่าย ${formatMoney(s.paid)} / หาร ${formatMoney(s.share)}`, width - pad - 16, py);
+          ctx.textAlign = "left";
+          py += 36;
+        }
+
+        drawRoundedRectPath(ctx, pad, y + personH - 44, innerW, 44, 12);
+        ctx.fillStyle = topGrad;
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `800 16px ${fontBase}`;
+        ctx.fillText("ยอดรวมทั้งทริป", pad + 16, y + personH - 22);
+        ctx.textAlign = "right";
+        ctx.fillText(`${formatMoney(totalSpent)} ฿`, width - pad - 16, y + personH - 22);
+        ctx.textAlign = "left";
+
+        // Signature + Certified Stamp
+        y += personH + 28;
+        const signX = width - pad - 280;
+        const stampSvg = document.querySelector("#statementPreview .inv-stamp-svg");
+        if (stampSvg) {
+          try {
+            const st = state.stamp || { x: 0, y: 0, scale: 1, opacity: 0.72, rot: -12 };
+            const img = await loadImage(svgToDataUrl(stampSvg));
+            ctx.save();
+            ctx.globalAlpha = st.opacity ?? 0.72;
+            ctx.translate(signX + 140 + (st.x || 0), y + 72 + (st.y || 0));
+            ctx.rotate(((st.rot ?? -12) * Math.PI) / 180);
+            const sc = st.scale || 1;
+            ctx.drawImage(img, -87 * sc, -87 * sc, 174 * sc, 174 * sc);
+            ctx.restore();
+          } catch {}
+        }
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#0f172a";
+        ctx.font = `700 16px ${fontBase}`;
+        ctx.fillText(state.organizerName || "ผู้จัดการทริป", signX + 140, y + 74);
+        ctx.strokeStyle = "#334155";
+        ctx.beginPath();
+        ctx.moveTo(signX + 20, y + 98);
+        ctx.lineTo(signX + 260, y + 98);
+        ctx.stroke();
+        ctx.fillStyle = "#475569";
+        ctx.font = `600 14px ${fontBase}`;
+        ctx.fillText("ผู้จัดการทริป", signX + 140, y + 120);
+        ctx.textAlign = "left";
+
+        // Footer bar
+        const footY = totalHeight - 40;
+        ctx.fillStyle = topGrad;
+        ctx.fillRect(0, footY, width, 40);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `600 13px ${fontBase}`;
+        ctx.fillText(`เลขที่ ${docNo}`, pad, footY + 20);
+        ctx.textAlign = "right";
+        ctx.fillText(`วันที่บันทึก ${issuedDate}`, width - pad, footY + 20);
+        ctx.textAlign = "left";
+
+        const dataUrl = canvas.toDataURL("image/png");
+        const a = document.createElement("a");
+        a.href = dataUrl;
+        a.download = `${docNo}-statement.png`;
+        a.click();
+        hint.textContent = "บันทึกไฟล์ PNG สำเร็จแล้ว (พร้อมแชร์ลง LINE / อัลบั้มมือถือ)";
+        showToast("บันทึก PNG แล้ว");
+      } catch (err) {
+        hint.textContent = "ไม่สามารถสร้างไฟล์ PNG ได้ในเบราว์เซอร์นี้ ลองใช้ปุ่ม 'พิมพ์ / บันทึก PDF'";
+        showToast("สร้าง PNG ไม่สำเร็จ");
+      }
+    }
+
+    function triggerPrintSheet() { const hint = document.getElementById("printHint"); hint.textContent = ""; try { window.print(); } catch { hint.textContent = "เบราว์เซอร์/พรีวิวบล็อกการพิมพ์โดยตรง กดปุ่ม 'เปิดหน้าต่างพิมพ์แยก' หรือเปิดไฟล์ .html ใน Chrome/Edge/Safari"; } }
+    function openSeparatePrintWindow() {
+      const summary = computeTripSummary();
+      const html = `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"/><title>ใบแจ้งหนี้ - ${escapeHtml(state.tripName)}</title><style>${document.querySelector("style").textContent} #printStatementSheet{display:block;}</style></head><body><section id="printStatementSheet">${buildInvoiceHtml(summary)}</section><script>window.onload=()=>setTimeout(()=>window.print(),150);<\/script></body></html>`;
+      const win = window.open("", "_blank");
+      if (!win) { document.getElementById("printHint").textContent = "ป๊อปอัปถูกบล็อก กรุณาอนุญาตป๊อปอัปหรือดาวน์โหลดไฟล์ไปเปิดในเบราว์เซอร์"; return; }
+      win.document.open(); win.document.write(html); win.document.close();
+    }
+
+    document.getElementById("setupForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const tripName = document.getElementById("setupTripName").value.trim(), organizerName = document.getElementById("setupOrganizer").value.trim(), promptPay = document.getElementById("setupPromptPay").value.trim(), msg = document.getElementById("setupMsg");
+      if (!tripName || !organizerName) { msg.textContent = "กรุณากรอกทั้งชื่อทริปและชื่อผู้จัดการทริป"; return; }
+      msg.textContent = "";
+      state.tripName = tripName; state.organizerName = organizerName;
+      if (!Array.isArray(state.members)) state.members = [];
+      if (!state.members.includes(organizerName)) state.members.unshift(organizerName);
+      if (!state.promptPays || typeof state.promptPays !== "object") state.promptPays = {};
+      state.promptPays[organizerName] = promptPay;
+      if (!Array.isArray(state.bills)) state.bills = [];
+      state.setupCompleted = true; state.docNo = generateDocNo(todayLocalISO(), state.bills.length);
+      saveState(); renderAll(); showToast("บันทึกข้อมูลทริปแล้ว");
+    });
+
+    document.getElementById("editTripBtn").addEventListener("click", () => { state.setupCompleted = false; saveState(); renderAll(); });
+    document.getElementById("endTripBtn").addEventListener("click", async () => {
+      const okEnd = await openWebConfirm({
+        badge: "TripSplit · จบทริป",
+        title: "ยืนยันจบทริปใช่ไหม?",
+        desc: "ระบบจะล้างรายการบิลและสมาชิกของทริปนี้ แล้วกลับไปหน้าสร้างทริปตอนแรก",
+        warning: "<strong>คำเตือน:</strong> ข้อมูลทริปปัจจุบันทั้งหมดจะถูกลบออกจากเครื่องและไม่สามารถกู้คืนได้",
+        okText: "ยืนยันจบทริป",
+        cancelText: "ยกเลิก",
+        danger: true
+      });
+      if (!okEnd) return;
+      state = { tripName: "", organizerName: "", setupCompleted: false, docNo: "", stamp: { x: 0, y: 0, scale: 1, opacity: 0.72, rot: -12 }, members: [], promptPays: {}, bills: [] };
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById("setupForm").reset(); document.getElementById("filterDate").value = ""; document.getElementById("sortOrder").value = "newest";
+      renderAll(); document.getElementById("setupTripName").focus(); showToast("จบทริปแล้ว พร้อมเริ่มทริปใหม่");
+    });
+
+    document.getElementById("openAddBillBtn").addEventListener("click", (e) => { document.getElementById("billDate").value = todayLocalISO(); document.getElementById("billMsg").textContent = ""; openModal("addBillBackdrop", e.currentTarget); });
+    document.getElementById("openMembersBtn").addEventListener("click", (e) => { document.getElementById("memberMsg").textContent = ""; openModal("memberBackdrop", e.currentTarget); });
+    document.getElementById("openExportBtn").addEventListener("click", (e) => { document.getElementById("printHint").textContent = ""; openModal("exportBackdrop", e.currentTarget); });
+    document.querySelectorAll("[data-close]").forEach((btn) => btn.addEventListener("click", () => closeModal(btn.dataset.close)));
+    document.querySelectorAll(".backdrop").forEach((bd) => bd.addEventListener("click", (e) => { if (e.target === bd) closeModal(bd.id); }));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") ["helpBackdrop", "exportBackdrop", "memberBackdrop", "addBillBackdrop"].forEach((id) => { if (document.getElementById(id).classList.contains("open")) closeModal(id); }); });
+
+    document.querySelectorAll("[data-help]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        document.getElementById("helpTitle").textContent = "วิธีการคำนวณหนี้ (พร้อมตัวอย่าง)";
+        document.getElementById("helpBody").innerHTML = `<p><strong>1. แบ่งยอดแต่ละบิล (ปัดเศษสตางค์ไม่ตกหล่น)</strong><br/>ระบบแปลงยอดบิลเป็นหน่วยสตางค์ แล้วหารตามจำนวนผู้ร่วมหาร เศษที่เหลือจะบวกเพิ่มทีละ 0.01 บาทให้เรียงลำดับจนยอดรวมเท่ากับบิลจริงเป๊ะ</p><p><strong>2. คำนวณยอดสุทธิรายบุคคล</strong><br/><code>สุทธิ = ยอดที่จ่ายไปก่อน − ส่วนแบ่งที่ต้องหาร</code></p><p><strong>3. จับคู่โอนเงินสรุป (ลดจำนวนครั้งที่โอน)</strong><br/>จับคู่คนที่มียอดลบ (ลูกหนี้) โอนให้คนที่มียอดบวก (เจ้าหนี้) จนทุกคนเหลือ 0.00</p>`;
+        openModal("helpBackdrop", e.currentTarget);
+      });
+    });
+
+    document.getElementById("addMemberBtn").addEventListener("click", () => {
+      const input = document.getElementById("memberInput"), ppInput = document.getElementById("memberPromptPayInput"), msg = document.getElementById("memberMsg"), name = input.value.trim(), pp = ppInput.value.trim();
+      msg.textContent = "";
+      if (!name) return (msg.textContent = "กรุณากรอกชื่อสมาชิก");
+      if (state.members.includes(name)) return (msg.textContent = "มีชื่อนี้อยู่แล้ว");
+      state.members.push(name);
+      if (!state.promptPays || typeof state.promptPays !== "object") state.promptPays = {};
+      state.promptPays[name] = pp;
+      input.value = ""; ppInput.value = ""; saveState(); renderAll(); showToast(`เพิ่ม ${name} แล้ว`);
+    });
+
+    document.getElementById("memberList").addEventListener("click", (e) => {
+      const editBtn = e.target.closest("[data-edit-pp]");
+      if (editBtn) {
+        const name = editBtn.dataset.editPp, next = window.prompt(`กรอกหมายเลขพร้อมเพย์ของ ${name} (เว้นว่างเพื่อลบ)`, getPromptPay(name));
+        if (next === null) return;
+        if (!state.promptPays || typeof state.promptPays !== "object") state.promptPays = {};
+        state.promptPays[name] = next.trim(); saveState(); renderAll(); showToast(`อัปเดตพร้อมเพย์ของ ${name} แล้ว`); return;
+      }
+      const btn = e.target.closest("[data-del-member]");
+      if (!btn) return;
+      const name = btn.dataset.delMember, msg = document.getElementById("memberMsg");
+      if (state.members.length <= 1) return (msg.textContent = "ต้องมีสมาชิกอย่างน้อย 1 คน");
+      if (state.bills.some((b) => b.payer === name || b.participants.includes(name))) return (msg.textContent = `ลบ ${name} ไม่ได้เพราะมีบิลอ้างอิงอยู่`);
+      state.members = state.members.filter((m) => m !== name);
+      if (state.promptPays) delete state.promptPays[name];
+      saveState(); renderAll();
+    });
+
+    document.getElementById("settlementList").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-copy-pp]"); if (!btn) return;
+      await navigator.clipboard?.writeText(btn.dataset.copyPp); showToast(`คัดลอกเลขพร้อมเพย์ ${btn.dataset.copyPp} แล้ว`);
+    });
+
+    document.getElementById("participantChecks").addEventListener("change", syncParticipantChips);
+    document.getElementById("selectAllParticipantsBtn").addEventListener("click", () => { document.querySelectorAll("#participantChecks input").forEach((cb) => (cb.checked = true)); syncParticipantChips(); });
+    document.getElementById("clearParticipantsBtn").addEventListener("click", () => { document.querySelectorAll("#participantChecks input").forEach((cb) => (cb.checked = false)); syncParticipantChips(); });
+
+    document.getElementById("billForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("billTitle").value.trim(), amount = parseFloat(document.getElementById("billAmount").value), createdAt = document.getElementById("billDate").value || todayLocalISO(), payer = document.getElementById("payerSelect").value, participants = Array.from(document.querySelectorAll("#participantChecks input:checked")).map((cb) => cb.value), msg = document.getElementById("billMsg");
+      if (!title || isNaN(amount) || amount <= 0) return (msg.textContent = "กรอกชื่อและยอดบิลให้ถูกต้อง");
+      if (!participants.length) return (msg.textContent = "เลือกผู้ร่วมหารอย่างน้อย 1 คน");
+      state.bills.unshift({ id: "b_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), title, amount, payer, participants, createdAt });
+      state.docNo = generateDocNo(createdAt, state.bills.length);
+      saveState(); e.target.reset(); closeModal("addBillBackdrop"); renderAll(); showToast("บันทึกบิลแล้ว");
+    });
+
+    document.getElementById("billList").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-del-bill]"); if (!btn) return;
+      state.bills = state.bills.filter((b) => b.id !== btn.dataset.delBill); saveState(); renderAll();
+    });
+
+    document.getElementById("filterDate").addEventListener("change", renderAll);
+    document.getElementById("sortOrder").addEventListener("change", renderAll);
+    document.getElementById("clearFilterBtn").addEventListener("click", () => { document.getElementById("filterDate").value = ""; document.getElementById("sortOrder").value = "newest"; renderAll(); });
+
+    document.getElementById("resetSampleBtn").addEventListener("click", async () => {
+      const ok = await openWebConfirm({
+        badge: "TripSplit · โหมดทดลอง",
+        title: "ยืนยันการโหลดข้อมูลทดลองตัวอย่างใช่ไหม?",
+        desc: "ระบบจะแทนที่ข้อมูลทริปปัจจุบันด้วยชุดข้อมูลตัวอย่างสำหรับทดสอบการหารบิลและใบแจ้งหนี้",
+        warning: "<strong>คำเตือน:</strong> ข้อมูลทริป สมาชิก และบิลที่มีอยู่ตอนนี้จะถูกล้างและแทนที่ด้วยข้อมูลตัวอย่าง<br/>หากต้องการล้างข้อมูลทั้งหมดเพื่อเริ่มใหม่โดยไม่เอาข้อมูลตัวอย่าง ให้กดปุ่ม <strong>\"จบทริป\"</strong>",
+        okText: "ยืนยันทดลองตัวอย่าง",
+        cancelText: "ยกเลิก",
+        danger: false
+      });
+      if (!ok) return;
+      state = structuredClone(DEFAULT_DATA); state.setupCompleted = true; state.docNo = generateDocNo(todayLocalISO(), state.bills.length);
+      saveState(); renderAll(); showToast("โหลดข้อมูลทดลองตัวอย่างแล้ว");
+    });
+
+    document.getElementById("copySettlementBtn").addEventListener("click", async () => { await navigator.clipboard?.writeText(buildGroupedSettlementText(computeTripSummary().transfers)); showToast("คัดลอกสรุปการโอนแล้ว"); });
+    document.getElementById("copyPersonBtn").addEventListener("click", async () => {
+      const { stats } = computeTripSummary();
+      await navigator.clipboard?.writeText(state.members.map((m) => { const s = stats[m]; return `${m}: จ่าย ${formatMoney(s.paid)} / หาร ${formatMoney(s.share)} / สุทธิ ${s.net >= 0 ? "+" : ""}${formatMoney(s.net)}`; }).join("\n"));
+      showToast("คัดลอกสรุปรายบุคคลแล้ว");
+    });
+    document.getElementById("copyStatementBtn").addEventListener("click", async () => { await navigator.clipboard?.writeText(buildPlainStatementText(computeTripSummary())); showToast("คัดลอกเอกสารแจ้งภาระหนี้แล้ว"); });
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime }), url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("downloadCsvBtn").addEventListener("click", () => {
+      const rows = [["id", "date", "title", "amount", "payer", "participants"]];
+      state.bills.forEach((b) => rows.push([b.id, b.createdAt, b.title, b.amount, b.payer, b.participants.join("|")]));
+      downloadFile("tripsplit-v36-bills.csv", "\uFEFF" + rows.map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\n"), "text/csv;charset=utf-8;");
+      showToast("ดาวน์โหลด CSV แล้ว");
+    });
+    document.getElementById("downloadJsonBtn").addEventListener("click", () => {
+      downloadFile("tripsplit-v36-statement.json", JSON.stringify({ version: "v36", exportedAt: new Date().toISOString(), ...state, summary: computeTripSummary() }, null, 2), "application/json");
+      showToast("ดาวน์โหลด JSON แล้ว");
+    });
+    document.getElementById("exportPngBtn").addEventListener("click", exportInvoiceAsPng);
+    document.getElementById("printPdfBtn").addEventListener("click", triggerPrintSheet);
+    document.getElementById("openPrintWindowBtn").addEventListener("click", openSeparatePrintWindow);
+
+    bindStampInteractions();
+    renderAll();
+  </script>
+</body>
+</html>
